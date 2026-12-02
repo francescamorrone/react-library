@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import { Container, Button, ButtonGroup, Card, Col, Row } from 'react-bootstrap';
+import { Container, Button, ButtonGroup, Card, Col, Row, Form } from 'react-bootstrap';
 
 import fantasy from '../data/fantasy.json';
 
@@ -10,13 +10,31 @@ const euro = new Intl.NumberFormat('it-IT', {
 
 class Catalog extends Component {
     state = {
-        order: "title"
+        order: "title",
+        searchQuery: '',
+        maxPrice: 'all',
     };
 
     render() {
+        const testoCercato = this.state.searchQuery.toLowerCase().trim();
+        //filtro per titolo
+        const libriPerTitolo = fantasy.filter((book) => {
+            const titoloLibro = book.title.toLowerCase();
+            return titoloLibro.includes(testoCercato);
+        });
 
-        //logica ordinamento libri
-        const sortedBooks = [...fantasy].sort((a, b) => {
+        //per prezzo
+        const libriFiltrati = libriPerTitolo.filter((book) => {
+            if (this.state.maxPrice === 'all') {
+                return true;
+            } else {
+                const prezzoMassimo = Number(this.state.maxPrice);
+                return book.price <= prezzoMassimo;
+            }
+        });
+
+        // ordine
+        const filteredBooks = libriFiltrati.sort((a, b) => {
             if (this.state.order === 'title') {
                 return a.title.localeCompare(b.title);
             } else if (this.state.order === 'asc') {
@@ -24,10 +42,40 @@ class Catalog extends Component {
             } else {
                 return b.price - a.price;
             }
-        })
+        });
+
 
         return (
             <Container className='mt-5'>
+
+                <Row className='mb-3'>
+                    <Col md={6}>
+                        <Form.Group controlId="searchBook">
+                            <Form.Label className="small">Cerca un libro</Form.Label>
+                            <Form.Control
+                                type="text"
+                                placeholder="Titolo..."
+                                value={this.state.searchQuery}
+                                onChange={(e) => this.setState({ searchQuery: e.target.value })} // aggiorna lo stato
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                        <Form.Group controlId="filterPrice">
+                            <Form.Label className="small">Prezzo massimo</Form.Label>
+                            <Form.Select
+                                value={this.state.maxPrice}
+                                onChange={(e) => this.setState({ maxPrice: e.target.value })}
+                            >
+                                <option value="all">Tutti</option>
+                                <option value="10">Fino a 10 €</option>
+                                <option value="15">Fino a 15 €</option>
+                                <option value="20">Fino a 20 €</option>
+                            </Form.Select>
+                        </Form.Group>
+                    </Col>
+                </Row>
 
                 <ButtonGroup className='mb-4'>
 
@@ -54,8 +102,12 @@ class Catalog extends Component {
 
                 </ButtonGroup>
 
+                <p className="small mb-3">
+                    {filteredBooks.length} libri trovati
+                </p>
+
                 <Row className='g-4'>
-                    {sortedBooks.map((book) => (
+                    {filteredBooks.map((book) => (
                         <Col sm={12} md={6} lg={4} xl={3} key={book.asin}>
                             <Card className='h-100 shadow-sm'>
 
@@ -72,7 +124,7 @@ class Catalog extends Component {
                                         {euro.format(book.price)}
                                     </Card.Text>
                                 </Card.Body>
-                                
+
                             </Card>
                         </Col>
                     ))}
